@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>竹知 — 竹子知识百科 & AI问答</title>
+<style>
+/* ===== 全局 ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#3a7d5c;--green-d:#2d6a4f;--green-l:#e8f5e9;
+  --bg:#f5f3f0;--card:#fff;--ink:#2c3e2d;--muted:#888;--rule:#e0e0e0;
+  --radius:16px;--shadow:0 2px 12px rgba(58,125,92,.08);
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+input,textarea,button{font-family:inherit;border:none;outline:none}
+
+/* ===== 导航栏 ===== */
+.nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);padding:12px 20px;display:flex;align-items:center;gap:16px}
+.nav-logo{font-size:22px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:6px;cursor:pointer}
+.nav-tabs{display:flex;gap:4px;margin-left:auto}
+.nav-tab{padding:8px 18px;border-radius:50px;font-size:15px;color:var(--muted);cursor:pointer;transition:all .2s}
+.nav-tab.active{background:var(--green);color:#fff;font-weight:600}
+.nav-settings{width:36px;height:36px;border-radius:50%;background:var(--green-l);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px}
+
+/* ===== 页面容器 ===== */
+.page{display:none;max-width:900px;margin:0 auto;padding:20px}
+.page.active{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== 首页 ===== */
+.hero{background:linear-gradient(135deg,#3a7d5c,#2d6a4f,#1b5e3f);border-radius:24px;padding:40px 32px;color:#fff;margin-bottom:24px;position:relative;overflow:hidden}
+.hero h1{font-size:32px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.hero p{font-size:16px;opacity:.85;max-width:500px}
+.hero-stats{display:flex;gap:32px;margin-top:20px}
+.hero-stat{display:flex;flex-direction:column}
+.hero-stat .num{font-size:28px;font-weight:700}
+.hero-stat .label{font-size:13px;opacity:.7}
+
+.search-wrap{position:relative;margin-bottom:24px}
+.search-wrap input{width:100%;padding:14px 48px 14px 48px;border-radius:50px;border:1px solid var(--rule);font-size:15px;background:var(--card);box-shadow:var(--shadow)}
+.search-wrap .icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:18px}
+.search-wrap .clear{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:18px;color:#ccc;cursor:pointer;display:none}
+
+.section-title{font-size:20px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+
+/* 分类网格 */
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:32px}
+.cat-card{background:var(--card);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all .2s;box-shadow:var(--shadow);border-top:4px solid var(--green)}
+.cat-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(58,125,92,.15)}
+.cat-card .icon{font-size:32px;margin-bottom:8px}
+.cat-card .name{font-size:16px;font-weight:600;margin-bottom:4px}
+.cat-card .desc{font-size:13px;color:var(--muted);line-height:1.4}
+
+/* 热门标签 */
+.hot-tags{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:32px}
+.hot-tag{background:var(--card);border:1px solid var(--rule);border-radius:50px;padding:8px 20px;font-size:14px;color:#555;cursor:pointer;transition:all .2s}
+.hot-tag:hover{background:var(--green-l);border-color:var(--green);color:var(--green)}
+
+/* AI入口卡片 */
+.ai-card{background:linear-gradient(135deg,#3a7d5c,#2d6a4f);border-radius:20px;padding:28px;color:#fff;display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-bottom:32px;box-shadow:0 8px 32px rgba(58,125,92,.25);transition:transform .2s}
+.ai-card:hover{transform:scale(1.02)}
+.ai-card-left{display:flex;align-items:center;gap:16px}
+.ai-card .emoji{font-size:40px}
+.ai-card .title{font-size:18px;font-weight:600;margin-bottom:4px}
+.ai-card .sub{font-size:14px;opacity:.8}
+.ai-card .arrow{font-size:28px;opacity:.7}
+
+/* 文章卡片 */
+.article-list{display:flex;flex-direction:column;gap:16px}
+.article-card{background:var(--card);border-radius:var(--radius);padding:20px 24px;cursor:pointer;transition:all .2s;box-shadow:var(--shadow)}
+.article-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.article-card .meta{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.article-card .cat-badge{font-size:13px;font-weight:600;padding:3px 12px;border-radius:6px}
+.article-card .diff{font-size:12px;padding:2px 10px;border-radius:6px;font-weight:500}
+.diff-basic{background:#e8f5e9;color:#2e7d32}
+.diff-intermediate{background:#fff3e0;color:#e65100}
+.diff-advanced{background:#fce4ec;color:#c62828}
+.article-card .title{font-size:17px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+.article-card .summary{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.article-card .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.article-card .tag{font-size:11px;color:#999;background:#f5f5f5;padding:3px 10px;border-radius:4px}
+
+/* ===== 知识库页 ===== */
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-chip{padding:6px 16px;border-radius:50px;font-size:14px;background:var(--card);border:1px solid var(--rule);color:#666;cursor:pointer;transition:all .2s}
+.filter-chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+.filter-chip.diff-active{background:var(--green-l);color:var(--green);border-color:var(--green);font-weight:600}
+.result-info{font-size:13px;color:#bbb;margin-left:auto}
+
+/* ===== 详情弹窗 ===== */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:20px;max-width:700px;width:100%;padding:32px;position:relative;animation:modalIn .3s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:#999}
+.modal-close:hover{background:#eee}
+.modal .m-meta{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.modal .m-title{font-size:24px;font-weight:700;line-height:1.4;margin-bottom:12px}
+.modal .m-summary{font-size:15px;color:#666;line-height:1.6;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--rule)}
+.modal .m-section{margin-bottom:24px}
+.modal .m-section h3{font-size:17px;font-weight:600;color:var(--green);margin-bottom:8px;padding-left:12px;border-left:4px solid var(--green)}
+.modal .m-section p{font-size:15px;color:#444;line-height:1.8;text-align:justify}
+.modal .m-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--rule)}
+
+/* ===== 问答页 ===== */
+.qa-page{display:none;height:calc(100vh - 61px);flex-direction:column}
+.qa-page.active{display:flex}
+.qa-top{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:#fff;border-bottom:1px solid var(--rule)}
+.qa-top .title{font-size:18px;font-weight:600;color:var(--green);display:flex;align-items:center;gap:6px}
+.qa-top .clear{font-size:13px;color:#999;cursor:pointer;padding:6px 16px;border-radius:50px;background:#f5f5f5}
+.chat-area{flex:1;overflow-y:auto;padding:20px;max-width:900px;margin:0 auto;width:100%}
+.msg{display:flex;margin-bottom:20px;gap:12px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.msg .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.msg.ai .avatar{background:var(--green-l)}
+.msg.user .avatar{background:#e3f2fd}
+.msg .bubble{max-width:75%;padding:12px 18px;border-radius:16px;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.msg.ai .bubble{background:#fff;box-shadow:var(--shadow);border-top-left-radius:4px}
+.msg.user .bubble{background:var(--green);color:#fff;border-top-right-radius:4px}
+.msg .time{font-size:11px;color:#ccc;margin-top:4px}
+.msg.user .time{text-align:right}
+.typing{display:flex;gap:4px;padding:8px 0}
+.typing span{width:8px;height:8px;border-radius:50%;background:#ccc;animation:typingB 1.4s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes typingB{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+
+.suggestions{margin:20px 0}
+.suggestions .title{font-size:14px;color:#999;text-align:center;margin-bottom:12px}
+.suggestion{background:#fff;border-radius:12px;padding:14px 20px;margin-bottom:8px;border-left:4px solid var(--green);cursor:pointer;font-size:14px;color:#444;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow)}
+.suggestion:hover{background:var(--green-l)}
+.suggestion .arrow{color:#ccc;font-size:20px}
+
+.input-area{padding:12px 20px;background:#fff;border-top:1px solid var(--rule)}
+.input-area .wrap{display:flex;gap:12px;max-width:900px;margin:0 auto}
+.input-area input{flex:1;padding:12px 20px;border-radius:50px;background:#f5f5f5;font-size:15px}
+.input-area .send{padding:12px 28px;border-radius:50px;background:#ccc;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.input-area .send.active{background:var(--green)}
+.input-area .send.active:hover{background:var(--green-d)}
+
+/* ===== 设置弹窗 ===== */
+.settings-modal{background:#fff;border-radius:20px;max-width:500px;width:100%;padding:32px;position:relative}
+.settings-modal h2{font-size:20px;margin-bottom:16px}
+.settings-modal .field{margin-bottom:16px}
+.settings-modal label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+.settings-modal input,.settings-modal textarea{width:100%;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;font-size:14px}
+.settings-modal textarea{min-height:80px;resize:vertical}
+.settings-modal .hint{font-size:12px;color:#999;margin-top:4px}
+.settings-modal .save{width:100%;padding:14px;border-radius:50px;background:var(--green);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:8px}
+.settings-modal .save:hover{background:var(--green-d)}
+.settings-modal .status{font-size:13px;margin-top:8px;text-align:center}
+
+/* ===== 响应式 ===== */
+@media(max-width:600px){
+  .nav{padding:10px 12px;gap:8px}
+  .nav-logo{font-size:18px}
+  .nav-tab{padding:6px 14px;font-size:13px}
+  .page{padding:12px}
+  .hero{padding:28px 20px;border-radius:16px}
+  .hero h1{font-size:24px}
+  .hero-stats{gap:20px}
+  .cat-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .cat-card{padding:14px}
+  .modal{padding:20px}
+  .modal .m-title{font-size:20px}
+  .msg .bubble{max-width:85%}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 导航栏 ===== -->
+<nav class="nav">
+  <div class="nav-logo" onclick="showPage('home')">🎋 竹知</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-page="home" onclick="showPage('home')">首页</div>
+    <div class="nav-tab" data-page="knowledge" onclick="showPage('knowledge')">知识库</div>
+    <div class="nav-tab" data-page="qa" onclick="showPage('qa')">问答</div>
+  </div>
+  <div class="nav-settings" onclick="openSettings()" title="设置API Key">⚙️</div>
+</nav>
+
+<!-- ===== 首页 ===== -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <h1>🎋 竹知</h1>
+    <p>竹子知识百科 · AI智能问答 · 从基础认知到竹缠绕技术</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="num" id="stat-count">30+</span><span class="label">知识条目</span></div>
+      <div class="hero-stat"><span class="num">5</span><span class="label">分类</span></div>
+      <div class="hero-stat"><span class="num">AI</span><span class="label">智能问答</span></div>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <span class="icon">🔍</span>
+    <input type="text" id="home-search" placeholder="搜索竹种、知识、标准..." oninput="onHomeSearch(this.value)">
+    <span class="clear" id="home-clear" onclick="clearHomeSearch()">✕</span>
+  </div>
+
+  <div id="home-search-results"></div>
+
+  <div id="home-content">
+    <div class="section-title">📁 知识分类</div>
+    <div class="cat-grid" id="cat-grid"></div>
+
+    <div class="section-title">🔥 热门搜索</div>
+    <div class="hot-tags" id="hot-tags"></div>
+
+    <div class="ai-card" onclick="showPage('qa')">
+      <div class="ai-card-left">
+        <span class="emoji">🤖</span>
+        <div>
+          <div class="title">AI智能问答</div>
+          <div class="sub">有任何竹子相关问题，随时问我</div>
+        </div>
+      </div>
+      <span class="arrow">›</span>
+    </div>
+
+    <div class="section-title">📚 精选文章</div>
+    <div class="article-list" id="featured-list"></div>
+  </div>
+</div>
+
+<!-- ===== 知识库页 ===== -->
+<div class="page" id="page-knowledge">
+  <div class="search-wrap">
+    <span class="icon">🔍</span>
+    <input type="text" id="kb-search" placeholder="搜索知识..." oninput="onKbSearch(this.value)">
+    <span class="clear" id="kb-clear" onclick="clearKbSearch()">✕</span>
+  </div>
+  <div class="filter-bar" id="cat-filters"></div>
+  <div class="filter-bar">
+    <div class="filter-chip" data-diff="basic" onclick="toggleDiff(this)">入门</div>
+    <div class="filter-chip" data-diff="intermediate" onclick="toggleDiff(this)">进阶</div>
+    <div class="filter-chip" data-diff="advanced" onclick="toggleDiff(this)">高阶</div>
+    <span class="result-info" id="kb-count"></span>
+  </div>
+  <div class="article-list" id="kb-list"></div>
+</div>
+
+<!-- ===== 问答页 ===== -->
+<div class="qa-page" id="page-qa">
+  <div class="qa-top">
+    <div class="title">🤖 竹知AI</div>
+    <div class="clear" onclick="clearChat()">清空</div>
+  </div>
+  <div class="chat-area" id="chat-area"></div>
+  <div class="input-area">
+    <div class="wrap">
+      <input type="text" id="qa-input" placeholder="输入你的问题..." onkeydown="if(event.key==='Enter')sendQuestion()">
+      <div class="send" id="send-btn" onclick="sendQuestion()">发送</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 文章详情弹窗 ===== -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<!-- ===== 设置弹窗 ===== -->
+<div class="modal-overlay" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-modal">
+    <div class="modal-close" onclick="closeSettings()">✕</div>
+    <h2>⚙️ 设置</h2>
+    <div class="field">
+      <label>DeepSeek API Key</label>
+      <input type="password" id="set-apikey" placeholder="sk-...">
+      <div class="hint">在 https://platform.deepseek.com 获取API Key</div>
+    </div>
+    <div class="field">
+      <label>模型</label>
+      <input type="text" id="set-model" placeholder="deepseek-chat" value="deepseek-chat">
+    </div>
+    <button class="save" onclick="saveSettings()">保存</button>
+    <div class="status" id="set-status"></div>
+  </div>
+</div>
+
+<script>
+// ===== 知识数据库 =====
+const CATEGORIES=[
+  {id:'basic',name:'基础知识',icon:'🌱',color:'#43a047',desc:'竹子的分类、生长、分布与品种'},
+  {id:'science',name:'竹材科学',icon:'🔬',color:'#1976d2',desc:'纤维结构、力学性能、化学成分'},
+  {id:'processing',name:'加工应用',icon:'🔧',color:'#f57c00',desc:'采伐、防腐、胶合与产品制造'},
+  {id:'winding',name:'竹缠绕技术',icon:'🌀',color:'#7b1fa2',desc:'竹缠绕复合材料工艺与产品'},
+  {id:'standards',name:'行业标准',icon:'📐',color:'#c62828',desc:'国标、行标与测试方法'}
+];
+
+const KNOWLEDGE=[
+{id:'basic-001',category:'basic',difficulty:'basic',title:'竹子的植物学分类',summary:'竹子属于禾本科竹亚科，是多年生常绿植物，全球约有1200余种。',tags:['禾本科','竹亚科','分类','植物学'],sections:[{h:'分类地位',b:'竹子在植物分类学上属于被子植物门、单子叶植物纲、禾本目、禾本科、竹亚科。与水稻、小麦、玉米同属禾本科，但竹子多数为木本，这是其独特之处。'},{h:'主要类群',b:'竹亚科分为两个超族：箣竹超族和北美箭竹超族。按地下茎类型分为散生竹、丛生竹和混生竹三大类。散生竹如毛竹，地下茎横走，竹秆分散生长；丛生竹如慈竹，地下茎短缩，竹秆密集丛生；混生竹则兼具两者特征。'},{h:'全球分布',b:'全世界约有70余属1200余种竹子，主要分布在热带和亚热带地区。亚洲竹种最多，约占世界竹种总数的80%。中国是世界上最主要的产竹国，有竹类植物43属700余种，竹林面积约641万公顷。'}]},
+{id:'basic-002',category:'basic',difficulty:'basic',title:'散生竹与丛生竹的区别',summary:'按地下茎类型分为散生竹、丛生竹和混生竹，生长习性和地理分布差异显著。',tags:['散生竹','丛生竹','地下茎','毛竹','慈竹'],sections:[{h:'散生竹',b:'地下茎为单轴型，横走土中，节上生芽长出新竹秆，竹秆在地面上分散生长。代表竹种：毛竹、刚竹、淡竹、水竹。主要分布在温带和亚热带，耐寒性较强。毛竹是中国面积最大的竹种，占全国竹林面积的70%以上。'},{h:'丛生竹',b:'地下茎为合轴型，短缩不能横走，新竹秆从母竹基部密集丛生。代表竹种：慈竹、硬头黄竹、麻竹、撑篙竹。主要分布在热带和南亚热带，耐寒性较弱，但纤维质量通常优于散生竹。慈竹是竹缠绕产业最重要的原料竹种。'},{h:'混生竹',b:'地下茎为复轴型，兼具单轴和合轴特征，既有横走地下茎，也有短缩丛生茎。代表竹种：苦竹、茶秆竹、箬竹。分布范围介于散生竹和丛生竹之间。'}]},
+{id:'basic-003',category:'basic',difficulty:'basic',title:'竹子的生长特性',summary:'竹子是世界上生长最快的植物之一，毛竹笋期日增高可达1米以上。',tags:['生长速度','竹笋','分蘖','生长周期'],sections:[{h:'惊人的生长速度',b:'竹子的生长速度在植物界首屈一指。毛竹竹笋出土后，高峰期日增高可达100-120cm，从出笋到成竹仅需60天左右。最终高度可达15-20米。这种快速生长得益于竹笋在地下的长期积累——竹笋在土中已分化好节间，出土后主要靠细胞伸长而非分裂来增高。'},{h:'成竹不再长高',b:'竹子有一个独特的特性：成竹后不再增高增粗。与树木的次生生长不同，竹子没有形成层，竹秆一旦长成，直径和高度就固定不变。后续年份只增加壁厚和密度，材质逐渐成熟变硬。'},{h:'竹龄与材质',b:'竹材材质随竹龄变化显著：1-2年生竹材含水率高、质地较软，不宜使用；3-5年生竹材力学性能最佳，是采伐利用的黄金时期；6年以上竹材开始老化，强度逐渐下降。"留三砍四莫留七"是竹农的经验总结。'}]},
+{id:'basic-004',category:'basic',difficulty:'intermediate',title:'中国主要经济竹种',summary:'毛竹、慈竹、硬头黄竹、麻竹等是中国最重要的经济竹种，各有用途。',tags:['毛竹','慈竹','硬头黄竹','麻竹','经济竹种'],sections:[{h:'毛竹（Phyllostachys edulis）',b:'中国分布最广、面积最大的竹种，占全国竹林面积70%以上。秆高可达20米，直径可达18cm。散生型，主要分布于长江流域及以南。用途极为广泛：建筑用材、竹地板、竹胶板、竹笋食用。毛竹材壁厚、强度高，是竹板材工业的主要原料。'},{h:'慈竹（Neosinocalamus affinis）',b:'丛生型竹种，主要分布在四川、云南、贵州。秆高8-13米，直径3-6cm，壁薄节长。慈竹纤维长、韧性好，是造纸和竹缠绕复合材料的优质原料。竹缠绕管道产业以慈竹为主要原料竹种。'},{h:'硬头黄竹（Bambusa rigida）',b:'丛生型，分布在广东、广西、福建。秆高8-15米，直径4-8cm，壁较厚。材质坚韧，用于建筑、家具、农具。也是竹缠绕材料的候选竹种。'},{h:'麻竹（Dendrocalamus latiflorus）',b:'大型丛生竹，秆高可达25米，直径可达20cm。分布于华南及西南。竹笋个大味美，是重要的笋用竹种。竹材也可用于建筑和编织。'}]},
+{id:'basic-005',category:'basic',difficulty:'basic',title:'竹子的地理分布',summary:'中国竹林面积约641万公顷，主要集中在西南、华南和华东地区。',tags:['分布','竹林面积','地理','产区'],sections:[{h:'世界分布格局',b:'竹子主要分布在亚洲、非洲和拉丁美洲的热带及亚热带地区。亚太竹区是全球最大的竹区，竹种数占世界的80%以上。主要产竹国包括中国、印度、缅甸、泰国、越南、日本等。'},{h:'中国竹区划分',b:'中国竹林分为四大产区：①西南高山竹区（云南、四川、贵州），丛生竹为主，竹种最丰富；②华南丘陵竹区（广东、广西、福建、海南），丛生竹为主；③长江中下游竹区（浙江、安徽、江西、湖南），散生竹为主，毛竹核心产区；④黄河流域及北方散生竹区，竹种较少但耐寒性强。'},{h:'重点省份',b:'福建、江西、浙江、湖南、四川、云南、广东、广西等省份竹林面积最大。其中福建省竹林面积约100万公顷，位居前列。四川省慈竹资源丰富，是竹缠绕产业的原料基地。'}]},
+{id:'basic-006',category:'basic',difficulty:'intermediate',title:'竹子开花现象',summary:'竹子开花周期数十年至百年不等，且常为群体同步开花后整片死亡。',tags:['开花','生理','群体死亡','种子'],sections:[{h:'开花特性',b:'竹子开花是其生命周期中最神秘的现象之一。大多数竹种开花间隔长达30-120年，且同一竹种甚至同一竹种的不同个体，无论地理位置如何，常在同一时间同步开花。开花后竹秆往往枯死，竹林需要数年甚至数十年才能恢复。'},{h:'开花成因假说',b:'关于竹子开花的成因有多种假说：①周期假说——竹子有内在的生物钟；②营养假说——土壤营养耗竭或环境压力触发开花；③病原假说——某些病原体感染导致开花；④外因假说——气候异常诱发开花。目前尚无定论，可能多种因素共同作用。'},{h:'对产业的影响',b:'竹子大面积开花对竹产业是灾难性的。例如1903-1912年日本毛竹大面积开花，导致竹林几乎全部枯死。开花后的恢复需要从种子重新培育，周期长达10-15年。因此竹产业需要注重竹种多样化和无性繁殖种苗储备。'}]},
+{id:'basic-007',category:'basic',difficulty:'intermediate',title:'珍稀观赏竹种',summary:'紫竹、斑竹、方竹、龟甲竹等珍稀竹种兼具观赏价值与工艺用途。',tags:['紫竹','斑竹','方竹','龟甲竹','观赏'],sections:[{h:'紫竹（Phyllostachys nigra）',b:'秆呈紫黑色，是著名的观赏竹种。原产于中国，现已引种到世界各地。紫竹幼秆为绿色，1-2年后逐渐变紫。秆高4-8米，直径2-5cm。紫竹材质坚韧，可制作箫笛、鱼竿、工艺品。'},{h:'斑竹（湘妃竹）',b:'秆上有紫色斑点，传说是舜帝二妃泪水所染。斑竹斑点由真菌感染形成，是天然的"泪痕"图案。秆高可达15米，材质优良，用于建筑和工艺品。斑竹因传说故事而成为文人雅士的最爱。'},{h:'方竹',b:'竹秆横截面呈方形，极为罕见。方竹秆高3-8米，直径2-5cm。秋季出笋，与大多数竹种春季出笋不同。方竹竹笋品质优良，秆材可用于制作手杖和工艺品。'},{h:'龟甲竹',b:'毛竹的变种，节间缩短且膨大，形似龟甲，极为珍稀。秆高3-6米，节间不规则膨大，形态奇特。龟甲竹数量稀少，繁殖困难，是竹类中的珍品。'}]},
+{id:'sci-001',category:'science',difficulty:'intermediate',title:'竹材的纤维结构',summary:'竹材主要由纵向排列的维管束纤维和基本组织构成，纤维含量决定强度。',tags:['纤维','维管束','解剖','微观结构'],sections:[{h:'宏观结构',b:'竹秆横截面从外到内可分为三层：竹青（表皮层）——最外层，维管束密集，强度最高；竹肉（中部）——维管束逐渐稀疏，强度递减；竹黄（内层）——维管束最稀疏，强度最低。这种梯度分布使竹材具有优异的比强度。'},{h:'维管束',b:'维管束是竹材的基本结构单元，由纤维鞘、导管和筛管组成。纤维鞘由厚壁纤维细胞构成，是竹材承受荷载的主要成分。维管束在竹壁中的分布密度由外向内递减：外层约4-6个/mm²，内层仅0.5-1个/mm²。'},{h:'纤维细胞',b:'竹纤维细胞呈细长纺锤形，长度约1.5-4mm，直径约10-20μm。纤维细胞壁厚，壁上的微纤丝取向与纤维轴呈10-30°夹角。竹纤维的纤维素含量约40-55%，木质素约20-25%，这是竹材高强度和高韧性的分子基础。'},{h:'各向异性',b:'由于纤维纵向排列，竹材呈现显著的各向异性：顺纹抗压强度可达40-80MPa，而横纹抗压强度仅约10-20MPa。顺纹抗拉强度高达100-200MPa，是混凝土的2-4倍。'}]},
+{id:'sci-002',category:'science',difficulty:'intermediate',title:'竹材的力学性能',summary:'竹材的抗拉强度可达100-200MPa，抗压强度40-80MPa，比强度优于多数木材。',tags:['力学性能','抗拉强度','抗压强度','弹性模量'],sections:[{h:'强度参数',b:'竹材的主要力学性能指标（以毛竹3-5年生为例）：顺纹抗拉强度100-200MPa，顺纹抗压强度40-80MPa，顺纹抗弯强度80-150MPa，顺纹剪切强度8-15MPa，弹性模量8-15GPa。竹青部分强度远高于竹黄部分，差异可达2-3倍。'},{h:'影响因素',b:'竹材力学性能受以下因素影响：①竹种——不同竹种差异显著，毛竹强度最高，慈竹韧性最佳；②竹龄——3-5年最优；③部位——竹秆下部强度高于上部，竹壁外侧高于内侧；④含水率——纤维饱和点以下，含水率每降低1%，强度增加约3-5%；⑤节部——节部强度通常低于节间。'},{h:'比强度优势',b:'竹材的比强度非常出色。毛竹密度约0.7-0.8g/cm³，抗拉强度150MPa，比强度约为200。钢材密度7.8g/cm³，抗拉强度400MPa，比强度约51。竹材的比强度约为钢材的4倍，这使得竹材在轻量化结构中极具竞争力。'},{h:'弹性模量',b:'竹材弹性模量约8-15GPa，因竹种、部位和测试方法而异。竹青弹性模量可达15-20GPa，竹黄约5-8GPa。在结构设计中，弹性模量决定了构件的变形行为，竹材的低弹性模量使其具有较好的柔韧性和抗震性能。'}]},
+{id:'sci-003',category:'science',difficulty:'intermediate',title:'竹材的化学成分',summary:'竹材含纤维素40-55%、木质素20-25%、半纤维素15-25%，三者占总量90%以上。',tags:['纤维素','木质素','半纤维素','化学成分'],sections:[{h:'三大主成分',b:'竹材的细胞壁主要由三种高分子聚合物构成：①纤维素（40-55%）——以微纤丝形式存在，是竹材的骨架物质，决定强度；②木质素（20-25%）——填充在纤维素纤丝之间，起粘结和硬化作用；③半纤维素（15-25%）——与木质素共聚，起连接和填充作用。三者合计占竹材干重的90%以上。'},{h:'次要成分',b:'竹材中还含有：提取物（2-6%）——包括脂类、蜡质、酚类、黄酮类等；灰分（1-3%）——主要为硅酸盐；蛋白质和淀粉（1-3%）——是竹材易受虫害和霉变的原因之一。'},{h:'纤维素特性',b:'竹材纤维素聚合度较高（DP约1000-1500），结晶度约50-60%。竹纤维素纤维细长，长径比大，是天然的优质纤维原料。经过化学或机械分离后，竹纤维可用于纺织、复合材料增强和造纸。'}]},
+{id:'sci-004',category:'science',difficulty:'intermediate',title:'竹材的耐久性与防腐',summary:'未处理竹材在户外使用寿命仅2-5年，经防腐处理可达15-30年。',tags:['耐久性','防腐','虫害','霉变'],sections:[{h:'劣化原因',b:'竹材的自然耐久性较差，主要原因：①虫害——竹蠹虫、竹长蠹等蛀食竹材内部；②真菌——霉菌、腐朽菌在适宜温湿度下分解竹材纤维素和木质素；③气候——紫外线和雨水交替导致竹材表面老化和开裂。'},{h:'传统防腐方法',b:'民间常用的竹材防腐方法：①水浸泡法——将竹材浸入流动水中1-3个月，溶出淀粉和糖分；②烟熏法——利用烟中酚类物质的杀菌防虫作用；③涂刷法——涂刷桐油、石灰或泥浆形成保护层。'},{h:'现代防腐技术',b:'工业化的竹材防腐处理：①真空加压浸注——在真空和加压条件下将防腐剂压入竹材内部，效果最佳；②热处理——在160-220°C惰性气氛中处理，提高尺寸稳定性和耐久性；③竹材炭化——高温处理后竹材表面形成炭化层，耐候性显著提高。'},{h:'耐久性等级',b:'经防腐处理后竹材的使用寿命：室内干燥环境15-30年；室内潮湿环境10-15年；户外遮蔽8-12年；户外暴露3-8年。'}]},
+{id:'proc-001',category:'processing',difficulty:'basic',title:'竹材采伐与初加工',summary:'竹材采伐需选择适宜竹龄和季节，采伐后进行去青、去节、分条等初加工。',tags:['采伐','竹龄','初加工','去青'],sections:[{h:'采伐时机',b:'竹材采伐的最佳竹龄为3-5年，此时材质成熟、强度最高。采伐季节以秋末至早春（10月至次年2月）为宜，此时竹材含水率低、淀粉含量少，虫害风险小。"秋砍冬伐"是传统经验。'},{h:'采伐方法',b:'传统采伐用斧或砍刀，在竹秆基部砍伐。现代采伐多用油锯或电锯。采伐时应保留一定数量的母竹（每亩保留100-150株），确保竹林可持续更新。'},{h:'初加工流程',b:'竹材初加工包括：①截断——按用途截成所需长度；②去青——去除竹青表皮层；③去节——打通或去除竹节隔膜；④分条——将竹秆纵向劈分成竹条；⑤定厚——用机械将竹条刨削至统一厚度。'}]},
+{id:'proc-002',category:'processing',difficulty:'intermediate',title:'竹材干燥工艺',summary:'竹材干燥是保证尺寸稳定性和力学性能的关键工序，需控制含水率和干燥应力。',tags:['干燥','含水率','开裂','工艺'],sections:[{h:'干燥的重要性',b:'新鲜竹材含水率高达50-80%，直接使用会导致后期干缩、开裂和变形。干燥至平衡含水率（8-15%）可以稳定尺寸、提高强度、防止霉变、减轻重量。'},{h:'干燥方法',b:'①自然干燥——堆放在通风遮阳处，利用自然风干燥，成本低但周期长（1-3个月）；②热风干燥——在干燥窑内用热风循环干燥，温度60-90°C，时间3-7天；③高频干燥——利用高频电磁波加热，干燥速度快但设备投资大；④真空干燥——在真空条件下低温干燥。'},{h:'干燥缺陷与预防',b:'竹材干燥的主要缺陷：①端裂——竹秆两端因水分蒸发过快而开裂，可通过端面涂封预防；②表面裂纹——干燥速度过快导致；③变形——各向异性收缩导致，可通过压重或夹具约束。合理的干燥基准应采用"慢-快-慢"的阶梯式升温降湿曲线。'}]},
+{id:'proc-003',category:'processing',difficulty:'intermediate',title:'竹材胶合技术',summary:'竹材胶合是将竹条重组为板材、方材的核心技术，涉及胶黏剂选择和热压工艺。',tags:['胶合','胶黏剂','热压','竹胶板'],sections:[{h:'胶黏剂类型',b:'竹材胶合常用胶黏剂：①脲醛树脂（UF）——成本低、固化快，用于室内竹胶板；②酚醛树脂（PF）——耐水耐候性优异，用于户外和结构用竹胶板；③间苯二酚甲醛树脂（RF）——常温固化、强度高；④水性高分子异氰酸酯（API）——环保无毒。'},{h:'竹胶板制造',b:'竹胶板制造流程：①竹材分条；②干燥至含水率8-12%；③施胶——将胶黏剂均匀涂布于竹条表面；④组坯——将竹条按一定方向排列；⑤热压——在温度130-150°C、压力2-4MPa下热压20-40分钟；⑥冷却修边。竹胶板静曲强度可达80-120MPa。'},{h:'重组竹制造',b:'重组竹（bamboo scrimber）是将竹束碾压裂解后浸胶重组的新型竹材料。密度可达1.0-1.2g/cm³，抗拉强度80-150MPa，性能接近甚至超过硬木，是竹材高值化利用的重要方向。'}]},
+{id:'proc-004',category:'processing',difficulty:'intermediate',title:'竹编工艺与产品',summary:'竹编是中国传统手工艺，从日常用品到建筑装饰应用广泛。',tags:['竹编','编织','工艺品','传统'],sections:[{h:'竹编基础',b:'竹编以劈薄的竹篾为材料，通过经纬交织编织成各种器物。竹篾由竹材劈分而成，宽度3-15mm，厚度0.2-1mm。常用的编织竹种有慈竹、青皮竹、水竹等丛生竹，因其节长壁薄、纤维柔韧。'},{h:'编织技法',b:'竹编基本技法包括：①平编——经纬垂直交织；②斜编——经纬以45°斜交，形成菱形图案；③立体编——通过弯曲和穿插形成三维器物；④混合编——结合多种技法。四川青神竹编、浙江东阳竹编、福建安溪竹编并称中国三大竹编。'},{h:'现代竹编应用',b:'竹编在现代社会的新应用：建筑装饰（竹编墙板、隔断）、家具设计（竹编椅面）、灯具（竹编灯罩）、时尚产品（竹编包袋）。国际设计师如隈研吾、坂茂等将竹编融入现代建筑设计。'}]},
+{id:'proc-005',category:'processing',difficulty:'intermediate',title:'竹建材与竹建筑',summary:'竹材作为建筑材料历史悠久，现代竹结构建筑在抗震和环保方面表现优异。',tags:['竹建筑','竹结构','建材','抗震'],sections:[{h:'原竹建筑',b:'直接使用原竹秆材作为结构材料。优点：自重轻、施工快、成本低、抗震性好。缺点：耐久性差（未处理仅3-8年）、防火性差、连接困难。代表性建筑：云南傣族竹楼、巴厘岛绿色学校（全竹结构）。'},{h:'工程竹材',b:'将原竹加工成标准化工程材料：①竹胶板——大规格结构板；②重组竹——高强度结构材，可替代木材做梁柱；③竹集成材——将竹条胶合集成。工程竹材的性能可达到甚至超过同等密度的木材。'},{h:'现代竹结构',b:'现代竹结构采用工程竹材和金属连接件，可建造多层建筑。竹结构的优势：①碳汇——每立方米竹材固碳约0.7吨；②抗震——高比强度和柔韧性；③可施工性——构件预制化程度高；④环保——竹材可再生，4-5年即可采伐。'}]},
+{id:'proc-006',category:'processing',difficulty:'basic',title:'竹笋的食用与加工',summary:'竹笋是营养丰富的天然食材，可鲜食或加工成笋干、笋罐头等。',tags:['竹笋','食用','加工','营养'],sections:[{h:'竹笋的营养价值',b:'竹笋富含蛋白质（2-4%）、膳食纤维（1-2%）、多种维生素和矿物质，低脂肪低糖。竹笋中的酪氨酸具有鲜味，是天然的调味食材。不同竹种的笋品质差异大：毛竹冬笋最佳，麻竹笋个大产量高。'},{h:'竹笋加工',b:'竹笋加工产品多样：①笋干——鲜笋水煮后晒干或烘干；②笋罐头——鲜笋切块装罐杀菌；③腌制笋——盐腌或酸腌；④即食笋——调味后真空包装。中国竹笋加工产业年产值超过200亿元。'}]},
+{id:'wind-001',category:'winding',difficulty:'intermediate',title:'竹缠绕技术概述',summary:'竹缠绕复合材料技术以竹纤维为增强体、树脂为基体，通过缠绕工艺成型管材。',tags:['竹缠绕','复合材料','缠绕工艺','管材'],sections:[{h:'技术原理',b:'竹缠绕技术是将竹纤维束浸渍树脂后，按一定角度和规律缠绕在芯模上，经固化脱模后形成复合材料制品。其原理类似于玻璃钢缠绕工艺，但以天然竹纤维替代玻璃纤维，既保留了复合材料的高强度特性，又具有可再生、低碳环保的优势。'},{h:'技术发展',b:'竹缠绕技术由中国人发明，2012年左右开始产业化。核心技术突破在于：①竹纤维束的连续化制备；②缠绕工艺适配；③大型管道制造——实现DN200-DN3000口径管道的连续化生产。目前竹缠绕管道已在市政给排水、农业灌溉等领域应用。'},{h:'产品类型',b:'竹缠绕复合材料产品系列：①竹缠绕管道——用于市政给排水、海水输送；②竹缠绕管廊——用于城市地下综合管廊；③竹缠绕压力容器——用于储能、储气；④竹缠绕板材——用于建筑模板、装饰板。其中竹缠绕管道是产业化最成熟的产品。'},{h:'技术优势',b:'竹缠绕技术相比传统材料的优势：①低碳环保——竹材生长固碳，生产能耗低；②成本优势——原料成本低于玻璃纤维；③力学性能优异——竹纤维抗拉强度高；④耐腐蚀——不怕土壤和水的腐蚀，使用寿命可达50年以上；⑤施工方便——重量轻、连接简便。'}]},
+{id:'wind-002',category:'winding',difficulty:'advanced',title:'竹缠绕管道制造工艺',summary:'竹缠绕管道制造包括竹纤维制备、浸胶、缠绕、固化、脱模等关键工序。',tags:['制造工艺','缠绕','固化','管道'],sections:[{h:'原料准备',b:'竹缠绕管道的主要原料：①竹纤维束——由慈竹或硬头黄竹经碾压裂解制成，宽度2-5mm，厚度0.1-0.3mm；②树脂——通常使用不饱和聚酯树脂（UPR）或环氧树脂；③固化剂——过氧化甲乙酮（MEKP）等引发剂；④填料——石英粉、碳酸钙等。'},{h:'缠绕成型',b:'缠绕工艺流程：①芯模准备——在金属芯模上涂脱模剂；②内衬层制作——先缠绕一层短切纤维和树脂的内衬；③结构层缠绕——将浸胶竹纤维束按设计角度（通常50-70°交叉缠绕）逐层缠绕至设计厚度；④外保护层——最后缠绕一层富树脂的外表层。'},{h:'固化与脱模',b:'缠绕完成后进行固化：①常温固化——树脂中加促进剂后在常温下固化8-24小时；②加热固化——在60-80°C下加速固化，时间2-4小时。固化后用液压脱模机将管道从芯模上推出。'},{h:'质量控制',b:'竹缠绕管道的关键质量指标：①环刚度——按GB/T 9647测试，一般要求≥4-8kN/m²；②环向拉伸强度≥200MPa；③水压密封性——1.5倍工作压力保压不渗漏；④巴柯尔硬度≥35；⑤树脂含量——结构层35-45%。'}]},
+{id:'wind-003',category:'winding',difficulty:'advanced',title:'竹缠绕管道性能参数',summary:'竹缠绕管道具有轻质高强、耐腐蚀、寿命长等特点，综合性能优于传统管材。',tags:['性能','环刚度','耐腐蚀','管材对比'],sections:[{h:'力学性能',b:'竹缠绕管道（DN300-DN1000）典型力学参数：环刚度4-12kN/m²；环向抗拉强度200-300MPa；轴向抗拉强度50-100MPa；巴柯尔硬度35-45；密度1.5-1.8g/cm³。相比同口径混凝土管，重量减轻约80%；相比钢管，重量减轻约70%。'},{h:'耐腐蚀性能',b:'竹缠绕管道耐腐蚀性优异：①耐酸碱——在pH 2-13范围内长期使用性能不下降；②耐盐——耐海水腐蚀；③耐土壤腐蚀——不怕土壤中的酸碱和盐类腐蚀；④不需防腐涂层——与钢管不同，竹缠绕管道内外表面无需额外防腐处理。'},{h:'与其他管材对比',b:'①vs混凝土管——重量轻80%，施工快，耐腐蚀性好；②vs钢管——重量轻70%，不腐蚀，成本低20-30%；③vs PVC/PE管——环刚度更高，可做大口径（DN3000），耐温性更好；④vs玻璃钢管——成本更低，碳足迹更低，力学性能相当。'},{h:'使用寿命',b:'根据加速老化试验和实际工程数据，竹缠绕管道的设计使用寿命可达50年。地下管道因不受紫外线照射，使用寿命可达50年以上。'}]},
+{id:'wind-004',category:'winding',difficulty:'advanced',title:'竹缠绕技术的碳汇价值',summary:'竹缠绕产品在生命周期内固定大量CO₂，是实现碳中和的重要碳汇材料。',tags:['碳汇','碳中和','碳足迹','低碳'],sections:[{h:'竹材的固碳能力',b:'竹子生长速度极快，光合作用效率高，固碳能力是同面积乔木林的1.5-2倍。每公顷竹林年固碳量约5-12吨CO₂。竹缠绕管道每吨产品固定约0.6-0.8吨CO₂，而生产过程能耗仅相当于同量钢管的20-30%。'},{h:'生命周期碳足迹',b:'竹缠绕管道全生命周期碳排放约为钢管的1/5、混凝土管的1/3。50年使用期内无需防腐维护，无额外碳排放。废弃后可粉碎回用或焚烧产能，实现碳循环。'},{h:'碳交易价值',b:'按当前碳价50-80元/吨CO₂计算，每吨竹缠绕产品可产生30-60元的碳汇收益。随着碳交易市场的完善，竹缠绕产品的碳汇价值将成为重要的附加值来源。'}]},
+{id:'wind-005',category:'winding',difficulty:'advanced',title:'竹缠绕管道的连接与安装',summary:'竹缠绕管道采用承插式或法兰连接，安装简便，施工效率高。',tags:['连接','安装','施工','承插'],sections:[{h:'连接方式',b:'竹缠绕管道的常用连接方式：①承插式连接——管道一端为承口（扩口），另一端为插口，插入后用橡胶圈密封，是最常用的连接方式；②法兰连接——管道两端带法兰盘，用螺栓连接；③套管连接——用稍大口径的套管将两段管道套接。承插式连接施工最快，每人每天可安装100-200米。'},{h:'安装施工',b:'竹缠绕管道安装流程：①沟槽开挖——底部铺设砂垫层；②管道下沟——用吊车或人工将管道放入沟槽；③连接密封——承插口涂润滑剂后插入，检查橡胶圈位置；④回填夯实——分层回填，管顶30cm内用细土；⑤试压验收——注水加压至1.5倍工作压力，保压30分钟无渗漏。'}]},
+{id:'std-001',category:'standards',difficulty:'intermediate',title:'GB/T 9647 热塑性塑料管材环刚度测定',summary:'管材环刚度测试的核心标准，通过平板法测定管材承受径向荷载的能力。',tags:['GB/T 9647','环刚度','测试','管材'],sections:[{h:'标准概述',b:'GB/T 9647《热塑性塑料管材环刚度的测定》规定了管材环刚度的测试方法。该标准等同于ISO 9969。测试原理：将一定长度的管段放在两个平行平板之间，以恒定速度压缩管段，记录力-变形量曲线，在变形量等于3%内径时计算环刚度。'},{h:'测试方法',b:'环刚度测试步骤：①试样制备——截取长度等于管径的管段，至少6个试样；②状态调节——在23±2°C下放置至少24小时；③测试——将试样放置在平行平板间，以2-5mm/min速度压缩；④计算——在变形量Yi=0.03di时，按公式Si=(0.0186+0.025×Yi/di)×Fi/(Li×Yi)计算环刚度。'},{h:'环刚度等级',b:'管材环刚度等级：SN2（≥2kN/m²）、SN4（≥4kN/m²）、SN8（≥8kN/m²）、SN12.5（≥12.5kN/m²）、SN16（≥16kN/m²）。竹缠绕管道通常可达SN4-SN12.5级别。'}]},
+{id:'std-002',category:'standards',difficulty:'intermediate',title:'GB/T 15777 竹材物理力学性能试验方法',summary:'竹材力学性能测试的基础标准，规定了竹材抗拉、抗压、抗弯等试验方法。',tags:['GB/T 15777','竹材','力学性能','试验方法'],sections:[{h:'标准范围',b:'GB/T 15777《竹材物理力学性能试验方法》规定了竹材的主要物理力学性能测试方法，包括：密度测定、含水率测定、干缩性测定、顺纹抗压强度、横纹抗压强度、顺纹抗拉强度、顺纹抗剪强度、抗弯强度和弹性模量等。'},{h:'试样制备',b:'竹材力学性能测试的试样要求：①取样——应在竹秆不同高度和方向取样；②试样尺寸——抗压试样截面约10×10mm；抗拉试样为哑铃形，有效截面约5×2mm；③含水率——在标准大气条件（20°C、65%RH）下调至平衡含水率。'},{h:'关键试验项目',b:'①顺纹抗压——试样两端平行，在试验机上轴向加载至破坏；②顺纹抗拉——哑铃形试样夹持后轴向拉伸至断裂；③抗弯强度——三点弯曲法，跨距为试样厚度的15倍；④弹性模量——在抗弯试验中取荷载-变形曲线直线段计算。'}]},
+{id:'std-003',category:'standards',difficulty:'intermediate',title:'竹缠绕管道相关标准体系',summary:'竹缠绕管道已形成较为完整的标准体系，涵盖产品、设计和施工验收。',tags:['竹缠绕','标准','产品标准','施工'],sections:[{h:'产品标准',b:'竹缠绕管道相关产品标准：①GB/T 37805-2019《竹缠绕复合管》——规定了竹缠绕复合管的产品分类、技术要求、试验方法、检验规则。②团体标准和企业标准——对竹缠绕管廊、压力容器等新型产品提供技术规范。'},{h:'设计规范',b:'竹缠绕管道工程设计参考标准：①CECS标准——中国工程建设标准化协会标准中关于复合材料管道的设计规范；②地方标准——如四川省、天津市等已发布竹缠绕管道设计的地方标准；③企业设计手册。'},{h:'施工与验收',b:'竹缠绕管道施工验收标准：①GB 50268《给水排水管道工程施工及验收规范》；②竹缠绕管道施工技术规程——针对竹缠绕管道特点制定的专项施工规程；③地方验收标准。施工验收重点检查：管道安装位置、连接质量、回填质量和水压试验。'}]},
+{id:'std-004',category:'standards',difficulty:'advanced',title:'GB/T 1447 纤维增强塑料拉伸性能试验',summary:'纤维增强塑料拉伸性能测试标准，适用于竹纤维复合材料的拉伸性能评价。',tags:['GB/T 1447','拉伸性能','纤维增强','复合材料'],sections:[{h:'标准概述',b:'GB/T 1447《纤维增强塑料拉伸性能试验方法》规定了纤维增强塑料拉伸强度、拉伸弹性模量和泊松比的测试方法。该标准适用于玻璃纤维、碳纤维和天然纤维（含竹纤维）增强的各类复合材料。竹缠绕复合材料的拉伸性能评价可直接采用此标准。'},{h:'测试方法',b:'拉伸性能测试要点：①试样形状——哑铃形或条形，总长250mm，有效段100mm；②夹持——试样两端用夹具固定于试验机上下夹头；③加载——恒速拉伸（2-10mm/min）至试样断裂；④计算——拉伸强度=最大载荷/截面积；弹性模量=应力-应变曲线直线段斜率。'},{h:'竹纤维复合材料典型值',b:'竹纤维增强复合材料的典型拉伸性能：竹纤维体积含量40-50%时，拉伸强度150-300MPa，弹性模量10-20GPa，断裂伸长率2-4%。与玻璃纤维复合材料（拉伸强度300-500MPa）相比，竹纤维复合材料强度略低但更环保。'}]},
+{id:'std-005',category:'standards',difficulty:'intermediate',title:'竹材耐酸碱性能测试标准',summary:'GB/T 11547和GB/T 1690规定了材料耐化学试剂性能的测试方法。',tags:['GB/T 11547','GB/T 1690','耐酸碱','化学试剂'],sections:[{h:'GB/T 11547',b:'GB/T 11547《塑料 耐液体化学试剂性能的测定》规定了塑料材料在液体化学试剂中浸泡后的性能变化测试方法。测试原理：将试样浸泡在规定浓度和温度的化学试剂中，一定时间后取出，测试质量变化、尺寸变化和力学性能变化。常用试剂包括30%硫酸、5%盐酸、10%氢氧化钠等。'},{h:'GB/T 1690',b:'GB/T 1690《硫化橡胶或热塑性橡胶 耐液体性能的测定》方法与GB/T 11547类似，但针对橡胶和弹性体材料。竹缠绕管道的密封橡胶圈耐化学性可参照此标准测试。'},{h:'评价方法',b:'耐化学性评价指标：①质量变化率——一般要求±5%以内；②尺寸变化率——一般要求±1%以内；③力学性能保持率——一般要求≥80%。竹缠绕管道的树脂基体提供了良好的耐化学性。'}]}
+];
+
+const HOT_KEYWORDS=['毛竹','慈竹','竹缠绕','环刚度','竹纤维','竹材力学','竹材防腐','紫竹','竹编','碳汇'];
+const SUGGESTED_QUESTIONS=[
+  '竹子和木材相比有什么优势？',
+  '什么是竹缠绕技术？',
+  '毛竹和慈竹有什么区别？',
+  '竹材的力学性能如何？',
+  '竹缠绕管道能用多少年？',
+  '竹子为什么长得那么快？',
+  '竹材如何防腐处理？',
+  '竹纤维和玻璃纤维哪个好？'
+];
+
+// ===== 状态 =====
+let activeCat='all';
+let activeDiff='all';
+let chatMessages=[];
+let isTyping=false;
+
+// ===== 初始化 =====
+function init(){
+  document.getElementById('stat-count').textContent=KNOWLEDGE.length+'+';
+  renderCategories();
+  renderHotTags();
+  renderFeatured();
+  renderCatFilters();
+  renderKbList();
+  initChat();
+  loadSettings();
+}
+
+// ===== 页面切换 =====
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelector('.nav-tab[data-page="'+name+'"]').classList.add('active');
+  if(name==='qa'){
+    document.getElementById('page-qa').classList.add('active');
+    setTimeout(()=>{const c=document.getElementById('chat-area');c.scrollTop=c.scrollHeight},100);
+  }
+  window.scrollTo(0,0);
+}
+
+// ===== 首页 =====
+function renderCategories(){
+  const grid=document.getElementById('cat-grid');
+  grid.innerHTML=CATEGORIES.map(c=>`
+    <div class="cat-card" style="border-top-color:${c.color}" onclick="goToCategory('${c.id}')">
+      <div class="icon">${c.icon}</div>
+      <div class="name">${c.name}</div>
+      <div class="desc">${c.desc}</div>
+    </div>
+  `).join('');
+}
+
+function renderHotTags(){
+  document.getElementById('hot-tags').innerHTML=HOT_KEYWORDS.map(k=>
+    `<div class="hot-tag" onclick="searchFromHome('${k}')">${k}</div>`
+  ).join('');
+}
+
+function renderFeatured(){
+  const featured=[];
+  CATEGORIES.forEach(cat=>{
+    KNOWLEDGE.filter(k=>k.category===cat.id).slice(0,2).forEach(item=>{
+      featured.push({...item,catName:cat.name,catColor:cat.color,catIcon:cat.icon});
+    });
+  });
+  document.getElementById('featured-list').innerHTML=featured.map(a=>articleCardHTML(a)).join('');
+}
+
+function articleCardHTML(a){
+  const cat=CATEGORIES.find(c=>c.id===a.category);
+  const diffLabel=a.difficulty==='basic'?'入门':a.difficulty==='intermediate'?'进阶':'高阶';
+  return `<div class="article-card" onclick="openDetail('${a.id}')">
+    <div class="meta">
+      <span class="cat-badge" style="background:${cat.color}22;color:${cat.color}">${cat.icon} ${cat.name}</span>
+      <span class="diff diff-${a.difficulty}">${diffLabel}</span>
+    </div>
+    <div class="title">${a.title}</div>
+    <div class="summary">${a.summary}</div>
+    <div class="tags">${a.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+  </div>`;
+}
+
+function goToCategory(catId){
+  showPage('knowledge');
+  activeCat=catId;
+  document.querySelectorAll('#cat-filters .filter-chip').forEach(c=>{
+    c.classList.toggle('active',c.dataset.cat===catId);
+  });
+  renderKbList();
+}
+
+function searchFromHome(kw){
+  document.getElementById('home-search').value=kw;
+  onHomeSearch(kw);
+}
+
+function onHomeSearch(val){
+  const clearBtn=document.getElementById('home-clear');
+  const resultsDiv=document.getElementById('home-search-results');
+  const contentDiv=document.getElementById('home-content');
+  
+  if(!val.trim()){
+    clearBtn.style.display='none';
+    resultsDiv.innerHTML='';
+    contentDiv.style.display='block';
+    return;
+  }
+  clearBtn.style.display='block';
+  contentDiv.style.display='none';
+  
+  const kw=val.trim().toLowerCase();
+  const results=KNOWLEDGE.filter(k=>
+    k.title.toLowerCase().includes(kw)||
+    k.summary.toLowerCase().includes(kw)||
+    (k.tags&&k.tags.some(t=>t.toLowerCase().includes(kw)))||
+    k.sections.some(s=>s.b.toLowerCase().includes(kw))
+  );
+  
+  if(results.length===0){
+    resultsDiv.innerHTML=`<div style="text-align:center;padding:60px 0;color:#999">
+      <div style="font-size:48px;margin-bottom:12px">🍃</div>
+      <div>未找到相关内容</div>
+      <div style="margin-top:12px"><div class="hot-tag" onclick="showPage('qa')" style="cursor:pointer">去AI问答提问 ›</div></div>
+    </div>`;
+  }else{
+    resultsDiv.innerHTML=`<div class="section-title">搜索结果（${results.length}条）</div><div class="article-list">${results.map(a=>articleCardHTML(a)).join('')}</div>`;
+  }
+}
+
+function clearHomeSearch(){
+  document.getElementById('home-search').value='';
+  onHomeSearch('');
+}
+
+// ===== 知识库 =====
+function renderCatFilters(){
+  const bar=document.getElementById('cat-filters');
+  const cats=[{id:'all',name:'📋 全部'},...CATEGORIES.map(c=>({id:c.id,name:c.icon+' '+c.name}))];
+  bar.innerHTML=cats.map(c=>
+    `<div class="filter-chip ${c.id==='all'?'active':''}" data-cat="${c.id}" onclick="selectCat('${c.id}')">${c.name}</div>`
+  ).join('');
+}
+
+function selectCat(catId){
+  activeCat=catId;
+  document.querySelectorAll('#cat-filters .filter-chip').forEach(c=>{
+    c.classList.toggle('active',c.dataset.cat===catId);
+  });
+  renderKbList();
+}
+
+function toggleDiff(el){
+  const diff=el.dataset.diff;
+  if(activeDiff===diff){
+    activeDiff='all';
+    el.classList.remove('diff-active');
+  }else{
+    activeDiff=diff;
+    document.querySelectorAll('[data-diff]').forEach(c=>c.classList.remove('diff-active'));
+    el.classList.add('diff-active');
+  }
+  renderKbList();
+}
+
+function onKbSearch(val){
+  document.getElementById('kb-clear').style.display=val?'block':'none';
+  renderKbList(val);
+}
+
+function clearKbSearch(){
+  document.getElementById('kb-search').value='';
+  onKbSearch('');
+}
+
+function renderKbList(searchVal){
+  let list=KNOWLEDGE;
+  if(activeCat!=='all')list=list.filter(k=>k.category===activeCat);
+  if(activeDiff!=='all')list=list.filter(k=>k.difficulty===activeDiff);
+  if(searchVal&&searchVal.trim()){
+    const kw=searchVal.trim().toLowerCase();
+    list=list.filter(k=>
+      k.title.toLowerCase().includes(kw)||
+      k.summary.toLowerCase().includes(kw)||
+      k.tags.some(t=>t.toLowerCase().includes(kw))
+    );
+  }
+  document.getElementById('kb-count').textContent=`共 ${list.length} 篇`;
+  const listEl=document.getElementById('kb-list');
+  if(list.length===0){
+    listEl.innerHTML=`<div style="text-align:center;padding:80px 0;color:#999"><div style="font-size:48px;margin-bottom:12px">🍃</div>暂无相关内容</div>`;
+  }else{
+    listEl.innerHTML=list.map(a=>articleCardHTML(a)).join('');
+  }
+}
+
+// ===== 详情弹窗 =====
+function openDetail(id){
+  const article=KNOWLEDGE.find(k=>k.id===id);
+  if(!article)return;
+  const cat=CATEGORIES.find(c=>c.id===article.category);
+  const diffLabel=article.difficulty==='basic'?'入门':article.difficulty==='intermediate'?'进阶':'高阶';
+  const related=KNOWLEDGE.filter(k=>k.category===article.category&&k.id!==article.id).slice(0,3);
+  
+  document.getElementById('modal-content').innerHTML=`
+    <div class="modal-close" onclick="closeModal()">✕</div>
+    <div class="m-meta">
+      <span class="cat-badge" style="background:${cat.color}22;color:${cat.color}">${cat.icon} ${cat.name}</span>
+      <span class="diff diff-${article.difficulty}">${diffLabel}</span>
+    </div>
+    <h2 class="m-title">${article.title}</h2>
+    <p class="m-summary">${article.summary}</p>
+    ${article.sections.map(s=>`<div class="m-section"><h3>${s.h}</h3><p>${s.b}</p></div>`).join('')}
+    <div class="m-tags">${article.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    ${related.length>0?`<div style="margin-top:24px;border-top:1px solid var(--rule);padding-top:16px">
+      <div style="font-size:16px;font-weight:600;margin-bottom:12px">相关阅读</div>
+      ${related.map(r=>`<div style="background:#f5f5f5;border-radius:10px;padding:14px;margin-bottom:8px;cursor:pointer" onclick="openDetail('${r.id}')">${r.title}</div>`).join('')}
+    </div>`:''}
+  `;
+  document.getElementById('modal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('show');
+  document.body.style.overflow='';
+}
+
+// ===== AI 问答 =====
+function initChat(){
+  chatMessages=[{
+    role:'assistant',
+    content:'🎋 你好！我是竹知AI助手，专注于竹子相关知识问答。\n\n你可以问我关于：\n• 竹种识别与生长特性\n• 竹材力学性能与加工\n• 竹缠绕技术与管道\n• 行业标准与测试方法\n\n试试下面的问题，或直接输入你想了解的内容！',
+    time:getTime()
+  }];
+  renderChat();
+}
+
+function getTime(){
+  const d=new Date();
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+
+function renderChat(){
+  const area=document.getElementById('chat-area');
+  let html='';
+  
+  chatMessages.forEach(msg=>{
+    html+=`<div class="msg ${msg.role==='user'?'user':'ai'}">
+      <div class="avatar">${msg.role==='user'?'👤':'🎋'}</div>
+      <div>
+        <div class="bubble">${escapeHtml(msg.content)}</div>
+        <div class="time">${msg.time}</div>
+      </div>
+    </div>`;
+  });
+  
+  if(isTyping){
+    html+=`<div class="msg ai">
+      <div class="avatar">🎋</div>
+      <div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div></div>
+    </div>`;
+  }
+  
+  if(chatMessages.length<=1&&!isTyping){
+    html+=`<div class="suggestions">
+      <div class="title">试试这些问题 👇</div>
+      ${SUGGESTED_QUESTIONS.map(q=>`<div class="suggestion" onclick="askQuestion('${q}')"><span>${q}</span><span class="arrow">›</span></div>`).join('')}
+    </div>`;
+  }
+  
+  area.innerHTML=html;
+  area.scrollTop=area.scrollHeight;
+}
+
+function escapeHtml(text){
+  const div=document.createElement('div');
+  div.textContent=text;
+  return div.innerHTML;
+}
+
+async function sendQuestion(){
+  const input=document.getElementById('qa-input');
+  const q=input.value.trim();
+  if(!q||isTyping)return;
+  input.value='';
+  updateSendBtn();
+  await askQuestion(q);
+}
+
+async function askQuestion(question){
+  chatMessages.push({role:'user',content:question,time:getTime()});
+  isTyping=true;
+  renderChat();
+  
+  const apiKey=localStorage.getItem('deepseek_api_key');
+  if(!apiKey){
+    isTyping=false;
+    chatMessages.push({role:'assistant',content:'⚠️ 还未配置API Key。\n\n请点击右上角 ⚙️ 按钮设置你的 DeepSeek API Key。\n\n获取方式：\n1. 访问 https://platform.deepseek.com\n2. 注册并创建API Key\n3. 复制Key填入设置中',time:getTime()});
+    renderChat();
+    return;
+  }
+  
+  const model=localStorage.getItem('deepseek_model')||'deepseek-chat';
+  
+  // 构建系统提示
+  const knowledgeContext=KNOWLEDGE.map(k=>`【${k.title}】${k.summary}`).join('\n');
+  const systemPrompt=`你是一个竹子知识专家助手，名叫"竹知"。你的专长包括：\n1. 竹子基础知识：竹种分类、生长特性、地理分布\n2. 竹材科学：纤维结构、力学性能、化学成分\n3. 竹材加工：采伐、干燥、防腐、胶合、竹编\n4. 竹缠绕技术：复合材料工艺、管道制造、性能参数\n5. 行业标准：GB/T 9647环刚度、GB/T 15777竹材力学等\n\n回答要求：用中文回答，语言简洁专业，适当使用emoji，回答长度适中。\n\n以下是竹知知识库的条目摘要：\n${knowledgeContext}`;
+  
+  const messages=[{role:'system',content:systemPrompt}];
+  chatMessages.slice(-10).forEach(m=>messages.push({role:m.role,content:m.content}));
+  
+  try{
+    const res=await fetch('https://api.deepseek.com/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
+      body:JSON.stringify({model,messages,temperature:0.7,max_tokens:1500})
+    });
+    
+    if(!res.ok){
+      const err=await res.text();
+      throw new Error(`API返回 ${res.status}: ${err.substring(0,200)}`);
+    }
+    
+    const data=await res.json();
+    if(data.choices&&data.choices[0]){
+      chatMessages.push({role:'assistant',content:data.choices[0].message.content,time:getTime()});
+    }else{
+      throw new Error('API返回格式异常');
+    }
+  }catch(err){
+    chatMessages.push({role:'assistant',content:'❌ 请求失败：'+err.message+'\n\n请检查：\n1. API Key是否正确\n2. 网络是否正常\n3. 是否有API余额',time:getTime()});
+  }
+  
+  isTyping=false;
+  renderChat();
+}
+
+function updateSendBtn(){
+  const val=document.getElementById('qa-input').value.trim();
+  document.getElementById('send-btn').classList.toggle('active',val&&!isTyping);
+}
+
+function clearChat(){
+  if(confirm('确定清空所有聊天记录吗？'))initChat();
+}
+
+// ===== 设置 =====
+function openSettings(){
+  document.getElementById('set-apikey').value=localStorage.getItem('deepseek_api_key')||'';
+  document.getElementById('set-model').value=localStorage.getItem('deepseek_model')||'deepseek-chat';
+  document.getElementById('settings-modal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeSettings(){
+  document.getElementById('settings-modal').classList.remove('show');
+  document.body.style.overflow='';
+}
+
+function saveSettings(){
+  const key=document.getElementById('set-apikey').value.trim();
+  const model=document.getElementById('set-model').value.trim()||'deepseek-chat';
+  localStorage.setItem('deepseek_api_key',key);
+  localStorage.setItem('deepseek_model',model);
+  document.getElementById('set-status').innerHTML=key?
+    '<span style="color:#2e7d32">✓ 已保存，API Key已配置</span>':
+    '<span style="color:#c62828">⚠️ 未填写API Key</span>';
+  setTimeout(()=>{document.getElementById('set-status').innerHTML='';closeSettings()},1500);
+}
+
+function loadSettings(){
+  // 仅用于显示状态，不自动填充密码
+}
+
+// ===== 启动 =====
+init();
+</script>
+</body>
+</html>
